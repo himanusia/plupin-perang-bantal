@@ -439,7 +439,7 @@ function renderAccount() {
 	$("account-face").style.background = me.color
 	$("account-name").textContent = me.name
 	const signedIn = account.status === "ok"
-	$("account-sub").textContent = signedIn ? (me.username ? `@${me.username} · karaktermu ikut masuk` : "akun Plupin") : "Main sebagai tamu. Masuk supaya karaktermu ikut."
+	$("account-sub").textContent = signedIn ? (me.username ? `@${me.username}` : "akun Plupin") : "Main sebagai tamu"
 	$("account-signin").hidden = signedIn
 	const edit = $<HTMLAnchorElement>("account-edit")
 	edit.hidden = !signedIn
