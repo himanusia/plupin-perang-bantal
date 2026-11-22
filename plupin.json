@@ -1,0 +1,57 @@
+{
+  "id": "perang-bantal",
+  "name": "Perang Bantal",
+  "engine": "3d",
+  "entry": "index.html",
+  "authority": "host",
+  "maxPlayers": 4,
+  "routing": "static",
+  "referee": {
+    "defaultHp": 100000,
+    "weapons": {
+      "bantal": {
+        "damage": 1,
+        "range": 2.6,
+        "cooldownMs": 380
+      }
+    },
+    "body": {
+      "radius": 0.45,
+      "height": 1.7
+    }
+  },
+  "products": [
+    {
+      "sku": "bantal-konfeti",
+      "title": "Bantal Konfeti (1 match)",
+      "price": 5,
+      "kind": "consumable"
+    }
+  ],
+  "catalog": {
+    "genre": "party",
+    "mode": "versus",
+    "ageRating": "SU",
+    "summary": "Lomba 17-an: gebuk temanmu pakai bantal di atas bambu sampai nyebur ke lumpur. Mabar 2-4 orang.",
+    "description": "Perang bantal 3D ala lomba tujuh belasan. Jalan di atas batang bambu di atas kolam lumpur, gebuk lawan, tangkis pukulan, dan konter lawan yang lagi ancang-ancang. Tiap kena, lawan makin goyang sampai akhirnya BYUR! ke lumpur. Terakhir berdiri menang ronde, tiga ronde sekali main. Main sendiri lawan bocil-bocil desa, atau mabar sampai 4 orang: tiap pukulan diwasiti server Plupin jadi adil. Karakter Plupin-mu ikut masuk.",
+    "minPlayers": 1,
+    "controls": [
+      "touch",
+      "keyboard",
+      "mouse"
+    ],
+    "orientation": "any",
+    "languages": [
+      "id"
+    ],
+    "cover": "art/cover.webp",
+    "banner": "art/banner.webp",
+    "tags": [
+      "party",
+      "17an",
+      "mabar",
+      "3d",
+      "lomba"
+    ]
+  }
+}

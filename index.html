@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+		<meta name="theme-color" content="#241a45" />
+		<title>Perang Bantal: lomba 17-an di atas bambu</title>
+		<meta name="description" content="Lomba perang bantal 17-an 3D untuk 1-4 pemain: gebuk, tangkis, dan jatuhkan lawan ke kolam lumpur. Mabar realtime, tiap pukulan diwasiti." />
+		<meta property="og:title" content="Perang Bantal" />
+		<meta property="og:description" content="Gebuk temanmu sampai nyebur ke lumpur. Lomba 17-an 3D, mabar 2-4 orang, langsung main di browser." />
+		<meta property="og:type" content="website" />
+		<meta property="og:image" content="art/banner.webp" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+		<link rel="apple-touch-icon" href="art/cover.webp" />
+	</head>
+	<body>
+		<div class="game" id="field" data-testid="field">
+			<canvas id="game" aria-label="Lomba perang bantal di atas bambu"></canvas>
+			<div class="vignette"></div>
+			<div id="tags" class="layer"></div>
+			<div id="floaters" class="layer"></div>
+
+			<header class="pb-hud" id="hud" hidden>
+				<div class="pb-round" id="round" data-testid="round">RONDE 1/3</div>
+				<div class="pb-clock" id="clock" data-testid="clock">40</div>
+				<ul class="pb-scores" id="scores" data-testid="scores"></ul>
+			</header>
+			<div class="pb-ref" id="ref" hidden title="Tiap pukulan diperiksa Room Plupin">WASIT: ROOM</div>
+			<div class="top-buttons">
+				<button class="icon" id="mute" type="button" aria-label="Suara"><span id="mute-icon">♫</span></button>
+				<button class="icon" id="open-settings" type="button" aria-label="Pengaturan" data-testid="settings">⚙</button>
+			</div>
+
+			<div class="pb-pad" id="pad" hidden>
+				<div class="pb-move">
+					<button type="button" class="pb-btn" id="btn-left" aria-label="Kiri" data-testid="left">◀</button>
+					<button type="button" class="pb-btn" id="btn-right" aria-label="Kanan" data-testid="right">▶</button>
+				</div>
+				<div class="pb-act">
+					<button type="button" class="pb-btn block" id="btn-block" data-testid="block">TAHAN</button>
+					<button type="button" class="pb-btn hit" id="btn-hit" data-testid="hit">GEBUK!</button>
+				</div>
+				<p class="pb-keys">← → jalan · Spasi/J gebuk · ↓/K tahan</p>
+			</div>
+
+			<div class="countdown" id="countdown" hidden><b>3</b></div>
+			<div class="banner" id="banner" hidden></div>
+			<button class="music-pill" id="music-pill" type="button" hidden>♪ Ketuk untuk menyalakan musik</button>
+
+			<section class="screen" id="title" data-testid="title" hidden>
+				<div class="panel title-panel">
+					<h1 class="logo" aria-label="Perang Bantal"><span class="word"></span><span class="word"></span></h1>
+					<p class="tagline">Gebuk, tangkis, bikin nyebur. Yang terakhir di atas bambu juaranya!</p>
+					<div class="account" id="account" data-testid="account">
+						<span class="account-face" id="account-face"></span>
+						<span class="account-who"><b id="account-name"></b><small id="account-sub"></small></span>
+						<button class="pb-mini" id="account-signin" type="button" hidden>MASUK</button>
+						<a class="account-edit" id="account-edit" target="_blank" rel="noopener" hidden>Ganti karakter</a>
+					</div>
+					<div class="pb-pick">
+						<span>Bantalmu</span>
+						<div class="swatches" id="pillows" role="radiogroup" aria-label="Motif bantal"></div>
+					</div>
+					<div class="pb-konfeti" id="konfeti" data-testid="konfeti">
+						<i class="pb-kicon"></i>
+						<span class="grow"><b>Bantal Konfeti</b><small id="konfeti-sub">Pukulanmu muncrat konfeti, satu match.</small></span>
+						<button class="pb-mini" id="konfeti-use" type="button" hidden aria-pressed="false">PAKAI</button>
+						<button class="pb-mini gold" id="konfeti-buy" type="button" data-testid="buy">BELI · Σ5</button>
+					</div>
+					<div class="buttons">
+						<button class="big primary" id="play-solo" type="button" data-testid="start">MAIN LAWAN BOCIL</button>
+						<button class="big" id="play-party" type="button" data-testid="party">MABAR · AJAK TEMAN</button>
+						<button class="big ghost" id="open-help" type="button">CARA MAIN</button>
+					</div>
+				</div>
+			</section>
+
+			<section class="screen" id="lobby" data-testid="lobby" hidden>
+				<div class="panel">
+					<h2>Pinggir kolam</h2>
+					<p class="sub" id="lobby-sub">Menyambung…</p>
+					<ul class="seats" id="seats" data-testid="seats"></ul>
+					<div class="buttons">
+						<button class="big primary" id="lobby-start" type="button" data-testid="lobby-start">MULAI</button>
+						<button class="big" id="invite" type="button" data-testid="invite">UNDANG TEMAN</button>
+						<button class="big ghost" id="lobby-back" type="button">KEMBALI</button>
+					</div>
+					<p class="fine">Tiap pukulan di mabar diwasiti <b>Room Plupin</b>: jarak dan jeda pukulan dicek di server, jadi nggak ada yang bisa curang mukul dari jauh.</p>
+				</div>
+			</section>
+
+			<section class="screen modal" id="help" hidden>
+				<div class="panel">
+					<h2>Cara main</h2>
+					<ol class="steps">
+						<li><i class="pb-step">◀▶</i><span><b>Jalan</b> di atas bambu. Kamu otomatis menghadap lawan terdekat.</span></li>
+						<li><i class="pb-step">💥</i><span><b>GEBUK</b> lawan di depanmu. Tiap kena, dia makin <b>goyang</b> (lihat bar di bawah namanya).</span></li>
+						<li><i class="pb-step">🛡</i><span><b>TAHAN</b> untuk menangkis pukulan dari depan. Pukul lawan yang lagi ancang-ancang = <b>KONTER</b>, dorongannya dobel.</span></li>
+						<li><i class="pb-step">💦</i><span>Goyang penuh atau terdorong lewat ujung bambu = <b>BYUR!</b> ke lumpur. Terakhir berdiri menang ronde (+3), tiap jatuhin lawan +1. Tiga ronde.</span></li>
+						<li><i class="pb-step">⚖</i><span><b>Mabar:</b> pukulanmu dikirim ke wasit (Room Plupin). Kalau kejauhan atau terlalu cepat, wasit menolak.</span></li>
+					</ol>
+					<div class="buttons"><button class="big primary" id="close-help" type="button">SIAP!</button></div>
+				</div>
+			</section>
+
+			<section class="screen modal" id="settings" data-testid="settings-panel" hidden>
+				<div class="panel">
+					<h2>Pengaturan</h2>
+					<div class="rows">
+						<label class="row"><span>Musik</span><input type="range" id="set-music" min="0" max="100" step="5" aria-label="Volume musik" /></label>
+						<label class="row"><span>Efek suara</span><input type="range" id="set-sfx" min="0" max="100" step="5" aria-label="Volume efek" /></label>
+						<div class="row"><span>Grafik</span><div class="seg" id="set-quality" role="radiogroup" aria-label="Kualitas grafik"><button type="button" data-q="rendah">Rendah</button><button type="button" data-q="sedang">Sedang</button><button type="button" data-q="tinggi">Tinggi</button></div></div>
+						<label class="row"><span>Guncangan layar</span><input type="checkbox" id="set-shake" /></label>
+					</div>
+					<div class="buttons">
+						<button class="big ghost" id="set-replay" type="button">ULANGI CARA MAIN</button>
+						<button class="big ghost" id="set-quit" type="button">KELUAR KE MENU</button>
+						<button class="big primary" id="close-settings" type="button">SELESAI</button>
+					</div>
+				</div>
+			</section>
+
+			<section class="screen" id="over" data-testid="over" hidden>
+				<div class="panel">
+					<h2 id="over-title">Juara!</h2>
+					<p class="big-number"><span id="over-name">-</span></p>
+					<p class="sub" id="over-sub"></p>
+					<ul class="team" id="standings" data-testid="standings"></ul>
+					<div class="buttons">
+						<button class="big primary" id="again" type="button" data-testid="again">MAIN LAGI</button>
+						<button class="big ghost" id="to-title" type="button">MENU</button>
+					</div>
+				</div>
+			</section>
+		</div>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>
