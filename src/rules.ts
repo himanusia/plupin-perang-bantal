@@ -22,8 +22,10 @@ export const MOVE_SPEED = 3.1
 export const WOBBLE_MAX = 100
 export const WOBBLE_HIT = 27
 export const WOBBLE_BLOCKED = 8
-/** A swing that lands on someone mid wind-up knocks harder: reading the other side pays. */
+/** A swing that lands on someone whose own swing just hit air knocks harder: punishing a whiff pays. */
 export const WOBBLE_COUNTER = 12
+/** Seconds after a missed swing in which a hit counts as a counter. */
+export const COUNTER_WINDOW = 0.45
 export const ROUNDS = 3
 export const COUNT_SECONDS = 3
 export const FIGHT_MAX = 40
@@ -48,16 +50,18 @@ export interface Fighter {
 	swinging: boolean
 	lastHitBy: string | null
 	lastHitAt: number
+	/** When this fighter's last swing hit nothing: the opening a counter punishes. */
+	whiffAt: number
 }
 
 export function fighter(id: string, x: number): Fighter {
-	return { id, x, vx: 0, face: x > 0 ? -1 : 1, wobble: 0, block: false, fallen: false, swingAt: Number.NEGATIVE_INFINITY, swinging: false, lastHitBy: null, lastHitAt: Number.NEGATIVE_INFINITY }
+	return { id, x, vx: 0, face: x > 0 ? -1 : 1, wobble: 0, block: false, fallen: false, swingAt: Number.NEGATIVE_INFINITY, swinging: false, lastHitBy: null, lastHitAt: Number.NEGATIVE_INFINITY, whiffAt: Number.NEGATIVE_INFINITY }
 }
 
 /** Where fighter `index` of `count` starts: spread along the log, never at its ends. */
 export function spawnX(index: number, count: number): number {
 	if (count <= 1) return 0
-	const span = Math.min(LOG_HALF * 1.5, 1.6 * (count - 1) + 1.2)
+	const span = Math.min(LOG_HALF * 1.5, 1.4 * (count - 1) + 0.6)
 	return -span / 2 + (span * index) / (count - 1)
 }
 
@@ -140,12 +144,11 @@ export function takeHit(target: Fighter, fromX: number, by: string, now: number,
 	if (target.fallen) return { blocked: false, counter: false, fell: false }
 	const dir = target.x === fromX ? (target.face === 1 ? -1 : 1) : Math.sign(target.x - fromX)
 	const blocked = target.block && Math.sign(fromX - target.x) === target.face
-	const counter = !blocked && target.swinging
+	const counter = !blocked && now - target.whiffAt < COUNTER_WINDOW
 	target.wobble += blocked ? WOBBLE_BLOCKED : WOBBLE_HIT + (counter ? WOBBLE_COUNTER : 0)
 	target.vx += dir * (blocked ? 1.6 : counter ? 6 : 4.6) * (slippery ? 1.3 : 1)
 	target.lastHitBy = by
 	target.lastHitAt = now
-	if (counter) target.swinging = false
 	if (target.wobble >= WOBBLE_MAX) {
 		target.wobble = WOBBLE_MAX
 		fall(target)
@@ -274,6 +277,17 @@ export function seeded(seed: number): () => number {
 	}
 }
 
+export type Difficulty = "mudah" | "sedang" | "susah"
+
+/** Where each difficulty starts, and how much sharper the bots get every round. */
+export const DIFFICULTY: Record<Difficulty, { start: number; perRound: number }> = {
+	mudah: { start: 0.05, perRound: 0.1 },
+	sedang: { start: 0.35, perRound: 0.12 },
+	susah: { start: 0.7, perRound: 0.12 },
+}
+
+export const botLevel = (difficulty: Difficulty, round: number) => Math.min(0.95, DIFFICULTY[difficulty].start + DIFFICULTY[difficulty].perRound * (round - 1))
+
 export interface Brain {
 	/** Next time the bot looks again: its reaction time. */
 	thinkAt: number
@@ -282,28 +296,49 @@ export interface Brain {
 	wantSwing: boolean
 	/** 0 easy to 1 sharp. */
 	level: number
+	/** An easy bot would rather pick on another bot than on the player: this is the player. */
+	spare: string | null
 }
 
-export const brain = (level: number): Brain => ({ thinkAt: 0, move: 0, block: false, wantSwing: false, level })
+export const brain = (level: number, spare: string | null = null): Brain => ({ thinkAt: 0, move: 0, block: false, wantSwing: false, level, spare })
 
-/** What a bot does now. Bots read the same things a person sees: distance, wobble, a raised pillow. */
+/**
+ * What a bot does now. Bots read the same things a person sees: distance, wobble, a raised pillow.
+ * An easy bot is slow to react, swings from too far (and misses), rarely blocks, and goes for the
+ * other bots first; a sharp one does none of that.
+ */
 export function think(bot: Fighter, mind: Brain, others: readonly Fighter[], now: number, rand: () => number): Input & { swing: boolean } {
+	const level = mind.level
 	if (now >= mind.thinkAt) {
-		mind.thinkAt = now + 0.32 - mind.level * 0.17 + rand() * 0.12
-		const target = faceNearest(bot, others)
+		mind.thinkAt = now + 0.6 - level * 0.42 + rand() * 0.25
 		mind.block = false
 		mind.wantSwing = false
 		mind.move = 0
+		// Pick a target: the nearest, but an easy bot counts the player as further away than they are.
+		let target: Fighter | null = null
+		let best = Number.POSITIVE_INFINITY
+		for (const other of others) {
+			if (other.id === bot.id || other.fallen) continue
+			const score = Math.abs(other.x - bot.x) + (other.id === mind.spare ? (1 - level) * 1.6 : 0)
+			if (score < best) {
+				best = score
+				target = other
+			}
+		}
 		if (target) {
 			const dx = target.x - bot.x
 			const dist = Math.abs(dx)
 			const toward = (Math.sign(dx) || 1) as 1 | -1
+			bot.face = toward
 			const nearEdge = Math.abs(bot.x) > LOG_HALF - 1.1
-			if (target.swinging && dist < REACH + 0.3 && rand() < 0.25 + mind.level * 0.5) mind.block = true
-			else if (bot.wobble > 62 && !nearEdge && rand() < 0.7) mind.move = (-toward) as -1 | 1
+			if (target.swinging && dist < REACH + 0.3 && rand() < 0.04 + level * 0.6) mind.block = true
+			else if (bot.wobble > 62 && level > 0.3 && !nearEdge && rand() < 0.7) mind.move = (-toward) as -1 | 1
 			else if (nearEdge && Math.sign(bot.x) !== toward && rand() < 0.8) mind.move = toward
-			else if (dist > REACH * 0.8) mind.move = toward
-			else if (rand() < 0.38 + mind.level * 0.32) mind.wantSwing = true
+			else if (dist > REACH * 0.8) {
+				// Misjudging the distance: an easy bot swings at the air.
+				if (dist < REACH + 1 && rand() < (1 - level) * 0.4) mind.wantSwing = true
+				else mind.move = toward
+			} else if (rand() < 0.3 + level * 0.4) mind.wantSwing = true
 			else if (dist < 0.9) mind.move = (-toward) as -1 | 1
 		}
 	}

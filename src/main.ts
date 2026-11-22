@@ -1,8 +1,9 @@
 import "./style.css"
+import { Vector3 } from "three"
 import { type Account, guest, loadAccount, type Me, platformOrigin, signIn } from "./account"
 import { Arena } from "./arena"
 import { sound } from "./audio"
-import { FighterView, type FighterLook } from "./fighter"
+import { FighterView, type FighterLook, setFighterScale } from "./fighter"
 import { consumeFreeze, hitStop, shake, tween, updateTweens, ease } from "./fx"
 import { Net, POSE_HZ, type Pose } from "./net"
 import {
@@ -31,6 +32,8 @@ import {
 	WINDUP,
 	canSwing,
 	think,
+	botLevel,
+	type Difficulty,
 } from "./rules"
 import { onSettings, settings, update as updateSettings } from "./settings"
 import { buyKonfeti, KONFETI_PRICE, konfetiStock, useKonfeti } from "./shop"
@@ -64,6 +67,14 @@ let konfetiCount = 0
 let konfetiOn = false
 /** The Konfeti pillow is in use for the match being played. */
 let konfetiLive = false
+let difficulty: Difficulty = (() => {
+	try {
+		const saved = localStorage.getItem("perang-bantal:difficulty")
+		return saved === "sedang" || saved === "susah" ? saved : "mudah"
+	} catch {
+		return "mudah"
+	}
+})()
 const myLook = (): FighterLook => ({ color: me.color, shape: me.shape, skin: me.skin, pillow })
 
 // ---- the fight ----
@@ -121,7 +132,7 @@ function placeForRound() {
 		slot.sim = fighter(id, spawnX(index, n))
 		slot.sim.swingAt = Math.min(keepSwing, clock() - 1)
 		slot.view.reset()
-		if (slot.mind) slot.mind.level = Math.min(0.95, 0.3 + match!.round * 0.18)
+		if (slot.mind) slot.mind.level = botLevel(difficulty, match!.round)
 	})
 	wasSlippery = false
 	arena.setSlick(false)
@@ -174,19 +185,32 @@ $("btn-hit").addEventListener("pointerdown", (event) => {
 })
 
 // ---- juice helpers ----
-function floater(text: string, at: { x: number; y: number }, color = "var(--gold)", size = 1) {
+/**
+ * One line of text per fighter at a time: a new one within 0.4 s is dropped unless it matters more
+ * (a splash beats a counter beats a plain hit), and the old one fades out before the new one rises.
+ */
+const lastFloat = new Map<string, { at: number; rank: number; kill: () => void }>()
+function floater(text: string, at: { x: number; y: number }, color = "var(--gold)", size = 1, owner?: string, rank = 1) {
+	const now = clock()
+	if (owner) {
+		const prev = lastFloat.get(owner)
+		if (prev && now - prev.at < 0.4 && rank <= prev.rank) return
+		prev?.kill()
+	}
+	let dying = -1
 	const el = document.createElement("div")
 	el.className = "floater"
 	el.textContent = text
 	el.style.color = color
 	$("floaters").append(el)
 	const tilt = (Math.random() - 0.5) * 18
-	const dx = (Math.random() - 0.5) * 90
-	const dy = (Math.random() - 0.5) * 40
+	const dx = (Math.random() - 0.5) * 24
+	if (owner) lastFloat.set(owner, { at: now, rank, kill: () => (dying = clock()) })
 	tween(0.9, (p) => {
 		const s = (p < 0.2 ? ease.outBack(p / 0.2) : 1) * size
-		el.style.transform = `translate(${at.x + dx}px, ${at.y - p * 70 + dy}px) translate(-50%, -50%) rotate(${tilt}deg) scale(${s})`
-		el.style.opacity = String(p > 0.7 ? 1 - (p - 0.7) / 0.3 : 1)
+		const fade = dying < 0 ? 1 : Math.max(0, 1 - (clock() - dying) / 0.12)
+		el.style.transform = `translate(${at.x + dx}px, ${at.y - p * 60 - (1 - fade) * 20}px) translate(-50%, -100%) rotate(${tilt}deg) scale(${s})`
+		el.style.opacity = String((p > 0.7 ? 1 - (p - 0.7) / 0.3 : 1) * fade)
 	}, { easing: ease.linear, done: () => el.remove() })
 }
 function banner(text: string, ms = 1300) {
@@ -235,8 +259,9 @@ function landed(targetId: string, byId: string) {
 	if (blocked) sound.thud()
 	else sound.bonk(counter ? 1.4 : 1)
 	jolt(blocked ? 0.12 : counter ? 0.45 : 0.25, blocked ? 0.03 : counter ? 0.1 : 0.055)
-	const screen = arena.project(at)
-	floater(blocked ? "TANGKIS!" : counter ? "KONTER!" : ["BUK!", "BAK!", "GEBUK!", "PLAK!"][Math.floor(Math.random() * 4)] ?? "BUK!", screen, blocked ? "#9ee8ff" : counter ? "#ff7a8a" : "var(--gold)", counter ? 1.3 : 1)
+	// The word rises from above the one who was hit, so two fights never write on top of each other.
+	const screen = arena.project(target.view.head.add(new Vector3(0, 0.35, 0)))
+	floater(blocked ? "TANGKIS!" : counter ? "KONTER!" : ["BUK!", "BAK!", "GEBUK!", "PLAK!"][Math.floor(Math.random() * 4)] ?? "BUK!", screen, blocked ? "#9ee8ff" : counter ? "#ff7a8a" : "var(--gold)", counter ? 1.3 : 1, targetId, counter ? 2 : 1)
 	if (targetId === myId && !blocked && navigator.vibrate) navigator.vibrate(counter ? 60 : 30)
 }
 
@@ -266,7 +291,7 @@ function splashed(id: string, x: number) {
 	sound.cheer(1)
 	jolt(0.55, 0.06)
 	const slot = slots.get(id)
-	floater("BYUR!", arena.project(slot ? slot.view.head : arena.camera.position), "#c9a27a", 1.5)
+	floater("BYUR!", arena.project(slot ? slot.view.head : arena.camera.position), "#c9a27a", 1.5, id, 3)
 	if (id === myId) banner("NYEBUR! 💦", 1200)
 }
 
@@ -507,7 +532,7 @@ function startSolo() {
 	myId = "you"
 	addSlot(myId, me.name, myLook(), { mine: true })
 	const picks = [...BOTS].sort(() => rand() - 0.5).slice(0, 3)
-	picks.forEach(([name, color], i) => addSlot(`bot${i}`, name, { color, shape: "plup", skin: undefined, pillow: PILLOWS[(i + 1) % 4]?.[0] ?? "putih" }, { mind: brain(0.4) }))
+	picks.forEach(([name, color], i) => addSlot(`bot${i}`, name, { color, shape: "plup", skin: undefined, pillow: PILLOWS[(i + 1) % 4]?.[0] ?? "putih" }, { mind: brain(botLevel(difficulty, 1), myId) }))
 	beginMatch([myId, "bot0", "bot1", "bot2"])
 }
 
@@ -578,7 +603,7 @@ function startParty() {
 		field.dataset.refused = String(stats.refused)
 		const say = code === "out_of_range" ? "WASIT: KEJAUHAN!" : code === "cooldown" || code === "rate_limited" ? "WASIT: SABAR!" : "WASIT: TIDAK SAH"
 		const slot = mine()
-		if (slot) floater(say, arena.project(slot.view.head), "#ff9aa6", 0.7)
+		if (slot) floater(say, arena.project(slot.view.head.add(new Vector3(0, 0.35, 0))), "#ff9aa6", 0.7, myId, 1)
 		const ref = $("ref")
 		ref.classList.add("flash")
 		window.setTimeout(() => ref.classList.remove("flash"), 400)
@@ -658,6 +683,44 @@ function hostStart() {
 	net.publishMatch(match as Match, 0)
 }
 
+// ---- difficulty and leaving ----
+function renderDifficulty() {
+	for (const button of $("difficulty").querySelectorAll<HTMLButtonElement>("button")) button.setAttribute("aria-checked", String(button.dataset.d === difficulty))
+}
+for (const button of $("difficulty").querySelectorAll<HTMLButtonElement>("button"))
+	button.addEventListener("click", () => {
+		difficulty = button.dataset.d as Difficulty
+		try {
+			localStorage.setItem("perang-bantal:difficulty", difficulty)
+		} catch {}
+		sound.unlock()
+		sound.click()
+		renderDifficulty()
+	})
+renderDifficulty()
+
+/** Back to the Plupin lobby. The SDK has no exit call, so this is a link to the platform's own page. */
+function exitToLobby() {
+	leaveParty()
+	const url = `${platformOrigin(GAME_ID)}/lobby`
+	try {
+		if (window.top && window.top !== window) window.top.location.href = url
+		else location.href = url
+	} catch {
+		window.open(url, "_top")
+	}
+}
+for (const id of ["quit", "over-exit", "set-exit", "title-exit"]) $(id).addEventListener("click", () => {
+	sound.click()
+	if (id === "quit" && mode !== "menu") {
+		$("settings").hidden = false
+		return
+	}
+	exitToLobby()
+})
+/** The settings panel doubles as the pause menu: a solo match stops while it is open. */
+const paused = () => mode === "solo" && !$("settings").hidden
+
 // ---- buttons ----
 $("play-solo").addEventListener("click", () => withHelp(startSolo))
 $("play-party").addEventListener("click", () => withHelp(startParty))
@@ -712,6 +775,7 @@ function toTitle() {
 
 // settings panel
 $("open-settings").addEventListener("click", () => ($("settings").hidden = false))
+new MutationObserver(() => ($("settings-title").textContent = mode === "menu" ? "Pengaturan" : "Jeda")).observe($("settings"), { attributes: true, attributeFilter: ["hidden"] })
 $("close-settings").addEventListener("click", () => ($("settings").hidden = true))
 $("set-replay").addEventListener("click", () => {
 	$("settings").hidden = true
@@ -760,6 +824,12 @@ function frame() {
 	const now = real
 	updateTweens(dt)
 	net?.sample(performance.now())
+	if (paused()) {
+		last = clock()
+		if (match) match.since += dt
+		arena.render(0, real)
+		return
+	}
 	if (match) simulate(dt, now)
 	else wantSwing = false
 	sendPose(now)
@@ -824,6 +894,7 @@ function simulate(dt: number, now: number) {
 			if (f.swinging && now - f.swingAt >= WINDUP) {
 				f.swinging = false
 				const target = swingTarget(f, all)
+				if (!target) f.whiffAt = now
 				if (target) {
 					const targetSlot = slots.get(target.id)
 					if (mode === "party" && targetSlot?.remote) {
@@ -916,7 +987,12 @@ function drawTags() {
 }
 
 // ---- boot ----
-window.addEventListener("resize", () => arena.resize())
+const fitScreen = () => {
+	arena.resize()
+	setFighterScale(window.innerWidth / Math.max(1, window.innerHeight) < 0.8)
+}
+window.addEventListener("resize", fitScreen)
+fitScreen()
 logo()
 renderPillows()
 renderKonfeti()

@@ -54,10 +54,13 @@ describe("fighters", () => {
 		a.block = true
 		expect(takeHit(a, -1, "b", 0, false).blocked).toBe(false)
 	})
-	test("hitting someone mid wind-up is a counter", () => {
+	test("only a hit right after a missed swing is a counter", () => {
 		const a = fighter("a", 0)
 		swing(a, 0)
-		expect(takeHit(a, 1, "b", 0.05, false).counter).toBe(true)
+		expect(takeHit(a, 1, "b", 0.05, false).counter).toBe(false)
+		a.whiffAt = 1
+		expect(takeHit(a, 1, "b", 1.2, false).counter).toBe(true)
+		expect(takeHit(a, 1, "b", 2, false).counter).toBe(false)
 	})
 	test("cooldown between swings", () => {
 		const a = fighter("a", 0)

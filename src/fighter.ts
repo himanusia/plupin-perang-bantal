@@ -8,7 +8,11 @@ import { WINDUP } from "./rules"
  * where to stand and how hard it wobbles (by the rules for my own and the bots, by the room's poses
  * for everyone else) and makes that readable: lean, flail, squash on a hit, a flying fall into the mud.
  */
-const SCALE = 0.9
+/** Drawn size. A phone held upright shows a narrow slice of the log, so the bodies are drawn bigger there. */
+let SCALE = 0.9
+export function setFighterScale(portrait: boolean) {
+	SCALE = portrait ? 1.15 : 0.9
+}
 const SMASH = 0.12
 
 export interface FighterLook {

@@ -295,11 +295,11 @@ export class Arena {
 
 	private decorate() {
 		const sign = new Mesh(new PlaneGeometry(9, 1.4), toon("#ffffff", { map: banner() }))
-		sign.position.set(0, 5.6, -7.2)
+		sign.position.set(0, 4.35, -7.2)
 		this.scene.add(sign)
 		for (const x of [-4.6, 4.6]) {
-			const post = outlined(new Mesh(new CylinderGeometry(0.08, 0.1, 6.4, 8), toon("#8a5a2b")), 0.02)
-			post.position.set(x, 3.2, -7.25)
+			const post = outlined(new Mesh(new CylinderGeometry(0.08, 0.1, 5.1, 8), toon("#8a5a2b")), 0.02)
+			post.position.set(x, 2.55, -7.25)
 			this.scene.add(post)
 		}
 		// Flag poles with the red-and-white, waving.
@@ -322,7 +322,7 @@ export class Arena {
 			this.scene.add(pole, knob, flag)
 		}
 		// Bunting: two sagging strings of little triangle flags.
-		for (const [y, z] of [[4.6, -3.6], [5.1, -5.6]] as const) {
+		for (const [y, z] of [[6.7, -3.6], [7.0, -5.6]] as const) {
 			const count = 26
 			for (let i = 0; i < count; i += 1) {
 				const t = i / (count - 1)
@@ -424,7 +424,8 @@ export class Arena {
 	/** Frame the fighters still standing: wide when they are apart, closer when they meet. */
 	frame(minX: number, maxX: number) {
 		const portraitish = this.aspect < 0.8
-		const span = Math.max(portraitish ? 3.4 : 5.6, maxX - minX + (portraitish ? 1.9 : 3.4))
+		// Never wider than the fighters plus a body's width of padding on each side.
+		const span = Math.max(portraitish ? 3.2 : 5.6, maxX - minX + (portraitish ? 1.5 : 3.4))
 		const tan = Math.tan((this.camera.fov * Math.PI) / 360)
 		const byWidth = span / (2 * tan * this.aspect)
 		const byHeight = 5.4 / (2 * tan)

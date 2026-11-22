@@ -30,6 +30,7 @@
 			<div class="top-buttons">
 				<button class="icon" id="mute" type="button" aria-label="Suara"><span id="mute-icon">♫</span></button>
 				<button class="icon" id="open-settings" type="button" aria-label="Pengaturan" data-testid="settings">⚙</button>
+				<button class="icon pb-quit" id="quit" type="button" aria-label="Keluar" data-testid="quit">✕</button>
 			</div>
 
 			<div class="pb-pad" id="pad" hidden>
@@ -68,10 +69,12 @@
 						<button class="pb-mini" id="konfeti-use" type="button" hidden aria-pressed="false">PAKAI</button>
 						<button class="pb-mini gold" id="konfeti-buy" type="button" data-testid="buy">BELI · Σ5</button>
 					</div>
+					<div class="pb-pick"><span>Lawan bocil</span><div class="seg" id="difficulty" role="radiogroup" aria-label="Tingkat kesulitan"><button type="button" data-d="mudah">Mudah</button><button type="button" data-d="sedang">Sedang</button><button type="button" data-d="susah">Susah</button></div></div>
 					<div class="buttons">
 						<button class="big primary" id="play-solo" type="button" data-testid="start">MAIN LAWAN BOCIL</button>
 						<button class="big" id="play-party" type="button" data-testid="party">MABAR · AJAK TEMAN</button>
 						<button class="big ghost" id="open-help" type="button">CARA MAIN</button>
+						<button class="pb-link" id="title-exit" type="button">← Kembali ke lobi Plupin</button>
 					</div>
 				</div>
 			</section>
@@ -106,7 +109,7 @@
 
 			<section class="screen modal" id="settings" data-testid="settings-panel" hidden>
 				<div class="panel">
-					<h2>Pengaturan</h2>
+					<h2 id="settings-title">Pengaturan</h2>
 					<div class="rows">
 						<label class="row"><span>Musik</span><input type="range" id="set-music" min="0" max="100" step="5" aria-label="Volume musik" /></label>
 						<label class="row"><span>Efek suara</span><input type="range" id="set-sfx" min="0" max="100" step="5" aria-label="Volume efek" /></label>
@@ -115,7 +118,8 @@
 					</div>
 					<div class="buttons">
 						<button class="big ghost" id="set-replay" type="button">ULANGI CARA MAIN</button>
-						<button class="big ghost" id="set-quit" type="button">KELUAR KE MENU</button>
+						<button class="big ghost" id="set-quit" type="button">KE MENU GAME</button>
+						<button class="big ghost" id="set-exit" type="button" data-testid="exit">KELUAR KE LOBI PLUPIN</button>
 						<button class="big primary" id="close-settings" type="button">SELESAI</button>
 					</div>
 				</div>
@@ -130,6 +134,7 @@
 					<div class="buttons">
 						<button class="big primary" id="again" type="button" data-testid="again">MAIN LAGI</button>
 						<button class="big ghost" id="to-title" type="button">MENU</button>
+						<button class="big ghost" id="over-exit" type="button">KELUAR KE LOBI</button>
 					</div>
 				</div>
 			</section>

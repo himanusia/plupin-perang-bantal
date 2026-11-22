@@ -249,3 +249,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .team li .pts { color: var(--gold); font-weight: 900; }
 .banner { white-space: normal; width: min(92vw, 900px); text-align: center; line-height: 1.05; font-size: clamp(26px, 8.5vw, 64px); -webkit-text-stroke: 7px var(--ink); }
 .pb-ref { left: auto; right: max(10px, env(safe-area-inset-right)); translate: none; top: max(62px, calc(env(safe-area-inset-top) + 58px)); }
+.pb-quit { background: var(--red); }
+.pb-link { margin-top: 2px; padding: 6px; font: inherit; font-weight: 800; font-size: 14px; color: var(--quiet); background: none; border: 0; cursor: pointer; text-decoration: underline; }
+.panel { max-width: calc(100vw - 24px); }
+.row input[type="range"] { min-width: 0; width: 100%; }
+.row > span { white-space: nowrap; }
+.pb-pick > span { white-space: nowrap; }
+.pb-pick .seg button { padding: 6px 10px; }
