@@ -6,7 +6,7 @@
       "name": "plupin-perang-bantal",
       "dependencies": {
         "@plupin/character": "^0.2.0",
-        "@plupin/game-sdk": "^0.3.0",
+        "@plupin/game-sdk": "^0.6.1",
         "three": "^0.185.0",
       },
       "devDependencies": {
@@ -81,7 +81,7 @@
 
     "@plupin/cli": ["@plupin/cli@0.3.0", "", { "bin": { "plupin": "dist/cli.js" } }, "sha512-om40kxHmoOBpO/phyNUsWa0DXsBndDOAYzbjJ2US83thpJSeome0BhInqjt9IHNj+Bfe/HkBUPoB1Sm/+Y5aPg=="],
 
-    "@plupin/game-sdk": ["@plupin/game-sdk@0.3.0", "", {}, "sha512-cvBk+2afPNfeT/giL7jb2Ac1O/9zBevc46KXv/7sFLgdxm1LgAetHGzCdZUdOvEcQe5FBgWmPQYsqYWsfwsdkQ=="],
+    "@plupin/game-sdk": ["@plupin/game-sdk@0.6.1", "", {}, "sha512-KLBbV/+7fyi+E85SVeD05j3xGJxfAo7sLJLqbqZPbBTdp3q9cIn7Ydz42IV+eqvnO12Dr3NnEqDcPgqniaFhfA=="],
 
     "@rollup/rollup-android-arm-eabi": ["@rollup/rollup-android-arm-eabi@4.68.8", "", { "os": "android", "cpu": "arm" }, "sha512-7l9FdeCGjhmMTVePgndK4t9u5tLR+VuTTMoyc0PscqZDdYjS07ZsQ0vQYsWsODu/ZZYPG7WVJwbUZ77n1hVT+w=="],
 
